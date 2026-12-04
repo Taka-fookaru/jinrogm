@@ -265,7 +265,7 @@ button:active{transform:scale(.97);filter:brightness(1.2)}
     <button class="sub" style="padding:12px 18px;font-size:16px;margin-left:auto" id="bgmReload">BGMを再読込</button>
     <button class="primary" style="padding:12px 24px;font-size:18px" id="setBack">戻る</button>
   </div>
-  <div style="font-size:14px;color:var(--sub);margin-bottom:8px">bgmフォルダに下のファイル名で置くと自動で紐づきます（mp3またはm4a）。曲を差し替えたらWi-Fi接続中に「BGMを再読込」。</div>
+  <div style="font-size:14px;color:var(--sub);margin-bottom:8px">bgmフォルダに下のファイル名で置くと自動で紐づきます（mp3またはm4a）。曲を差し替えたらWi-Fi接続中に「BGMを再読込」。<span id="diag" style="margin-left:12px;color:#c9a64a"></span></div>
   <div class="slotList" id="slotList"></div>
 </section>
 
@@ -413,23 +413,37 @@ $('oYes').onclick=()=>{
 
 // ===== 音声（bgmフォルダの決まったファイル名で紐づけ） =====
 const audio=new Audio();audio.preload='auto';audio.playsInline=true;
-let actx=null,gain=null,curSlot=null;
-// 最初のタップで音声の経路を作る（iPhoneは音量をゲインで制御、マナースイッチの影響も受けにくくする）
+let actx=null,gain=null,curSlot=null,graphOn=false,lastErr='';
+// iPhone対策：音声の経路（音量調整用）は「タップを離した瞬間」に起動し、
+// 起動が確認できたときだけ経路をつなぐ。起動できない間は普通に再生する（音量は本体ボタン）
 function unlockAudio(){
-  try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
-  if(actx){if(actx.state!=='running')actx.resume().catch(()=>{});return}
+  try{if(navigator.audioSession&&navigator.audioSession.type!=='playback')navigator.audioSession.type='playback'}catch(e){}
   try{
     const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
-    actx=new AC();const src=actx.createMediaElementSource(audio);gain=actx.createGain();
-    src.connect(gain);gain.connect(actx.destination);applyVol();
-  }catch(e){actx=null;gain=null}
+    if(!actx){
+      actx=new AC();
+      actx.onstatechange=()=>{if(actx.state!=='running'&&actx.state!=='closed'){/* 次のタップで再開 */}};
+      // iPhone用：無音を一瞬鳴らして起動させる
+      try{const bf=actx.createBuffer(1,1,22050),sn=actx.createBufferSource();sn.buffer=bf;sn.connect(actx.destination);sn.start(0)}catch(e){}
+    }
+    if(actx.state!=='running'){
+      actx.resume().then(()=>{if(actx.state==='running')connectGraph()}).catch(e=>{lastErr='resume:'+e.message});
+    }else connectGraph();
+  }catch(e){lastErr='ctx:'+e.message}
 }
-document.addEventListener('pointerdown',unlockAudio,true);
-document.addEventListener('visibilitychange',()=>{if(actx&&document.visibilityState==='visible')actx.resume().catch(()=>{})});
+function connectGraph(){
+  if(graphOn||!actx||actx.state!=='running')return;
+  try{
+    const src=actx.createMediaElementSource(audio);gain=actx.createGain();
+    src.connect(gain);gain.connect(actx.destination);graphOn=true;applyVol();
+  }catch(e){lastErr='graph:'+e.message}
+}
+['touchend','click','keydown'].forEach(ev=>document.addEventListener(ev,unlockAudio,true));
+document.addEventListener('visibilitychange',()=>{if(actx&&document.visibilityState==='visible'&&actx.state!=='running')actx.resume().catch(()=>{})});
 // 夜BGMのときだけ夜の音量を使う（100%超はゲインで増幅）
 function applyVol(){
   const v=(curSlot==='night'?volNight:vol)/100;
-  if(gain){audio.volume=1;gain.gain.value=v}else audio.volume=Math.min(1,v);
+  if(graphOn&&gain){audio.volume=1;gain.gain.value=v}else{try{audio.volume=Math.min(1,v)}catch(e){}}
 }
 const urls={},stat={},found={}; // stat: ok / none / unk, found: 見つかったファイル名
 async function loadBgm(){
@@ -450,7 +464,8 @@ function play(slot,loop=true){
   const u=urls[slot];
   if(!u){audio.removeAttribute('src');toast('BGM未設定：'+slotLabel(slot));return}
   audio.src=u;audio.loop=loop;applyVol();
-  audio.play().catch(e=>console.warn(e));
+  if(actx&&actx.state!=='running')actx.resume().catch(()=>{});
+  audio.play().then(()=>{lastErr=''}).catch(e=>{lastErr='play:'+e.name;toast('再生できませんでした（画面をタップしてください）')});
 }
 function stopAudio(){audio.pause();audio.removeAttribute('src');try{audio.load()}catch(e){}}
 
@@ -532,6 +547,7 @@ $('btnQuit').onclick=async()=>{
 let preview=null;
 const STATTXT={ok:['OK','ok'],none:['ファイルなし',''],unk:['未確認（PC直開き）','']};
 function renderSlots(){
+  $('diag').textContent='［音声:'+(graphOn?'音量調整あり':'直接再生')+(actx?'/'+actx.state:'')+(lastErr?' / '+lastErr:'')+'］';
   const l=$('slotList');l.innerHTML='';
   SLOTS.forEach(([k,lab])=>{
     const d=document.createElement('div');d.className='slot';
