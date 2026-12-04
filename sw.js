@@ -1,6 +1,6 @@
 // アプリ本体：ネット優先（更新を自動反映）、つながらなければキャッシュ
 // BGM：キャッシュ優先（毎回ダウンロードしない）。差し替えはアプリの「BGMを再読込」で
-const C = 'jinrogm-app-v4';
+const C = 'jinrogm-app-v5';
 const CB = 'jinrogm-bgm-v1';
 const FILES = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './icon-180.png'];
 const BGM = ['opening', 'night', 'evening', 'ending', 'haison'];
@@ -10,7 +10,7 @@ self.addEventListener('install', e => {
   e.waitUntil(Promise.all([
     caches.open(C).then(c => c.addAll(FILES)),
     // BGMは置いてあるものだけ保存（ないファイルは無視）
-    caches.open(CB).then(c => Promise.all(BGM.map(n => c.add('./bgm/' + n + '.mp3').catch(() => {}))))
+    caches.open(CB).then(c => Promise.all(BGM.flatMap(n => ['mp3', 'm4a'].map(e => c.add('./bgm/' + n + '.' + e).catch(() => {})))))
   ]));
   self.skipWaiting();
 });

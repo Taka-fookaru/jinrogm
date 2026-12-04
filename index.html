@@ -265,7 +265,7 @@ button:active{transform:scale(.97);filter:brightness(1.2)}
     <button class="sub" style="padding:12px 18px;font-size:16px;margin-left:auto" id="bgmReload">BGMを再読込</button>
     <button class="primary" style="padding:12px 24px;font-size:18px" id="setBack">戻る</button>
   </div>
-  <div style="font-size:14px;color:var(--sub);margin-bottom:8px">bgmフォルダに下のファイル名で置くと自動で紐づきます（mp3）。曲を差し替えたらWi-Fi接続中に「BGMを再読込」。</div>
+  <div style="font-size:14px;color:var(--sub);margin-bottom:8px">bgmフォルダに下のファイル名で置くと自動で紐づきます（mp3またはm4a）。曲を差し替えたらWi-Fi接続中に「BGMを再読込」。</div>
   <div class="slotList" id="slotList"></div>
 </section>
 
@@ -309,7 +309,8 @@ const CIT=R('市民');
 const SLOTS=[['opening','オープニング'],['night','夜'],['evening','夕方']];
 DAYS.forEach(d=>SLOTS.push(['day'+d,'昼 '+d+'分']));
 SLOTS.push(['ending','エンディング'],['haison','廃村']);
-const slotFile=k=>'bgm/'+k+'.mp3';
+const EXTS=['mp3','m4a']; // 先に見つかった方を使う
+const slotFile=(k,e='mp3')=>'bgm/'+k+'.'+e;
 const slotLabel=k=>(SLOTS.find(s=>s[0]===k)||[k,k])[1];
 
 // ===== 状態 =====
@@ -430,14 +431,17 @@ function applyVol(){
   const v=(curSlot==='night'?volNight:vol)/100;
   if(gain){audio.volume=1;gain.gain.value=v}else audio.volume=Math.min(1,v);
 }
-const urls={},stat={}; // stat: ok / none / unk
+const urls={},stat={},found={}; // stat: ok / none / unk, found: 見つかったファイル名
 async function loadBgm(){
   await Promise.all(SLOTS.map(async([k])=>{
-    const f=slotFile(k);
-    try{
-      const r=await fetch(f);
-      if(r.ok){urls[k]=URL.createObjectURL(await r.blob());stat[k]='ok'}else stat[k]='none';
-    }catch(e){urls[k]=f;stat[k]='unk'} // PCでindex.htmlを直接開いたとき
+    stat[k]='none';
+    for(const e of EXTS){
+      const f=slotFile(k,e);
+      try{
+        const r=await fetch(f);
+        if(r.ok){urls[k]=URL.createObjectURL(await r.blob());stat[k]='ok';found[k]=k+'.'+e;return}
+      }catch(err){urls[k]=f;stat[k]='unk';return} // PCでindex.htmlを直接開いたとき
+    }
   }));
   if(cur==='sSettings')renderSlots();
 }
@@ -532,7 +536,7 @@ function renderSlots(){
   SLOTS.forEach(([k,lab])=>{
     const d=document.createElement('div');d.className='slot';
     const st=STATTXT[stat[k]]||['読込中…',''];
-    d.innerHTML=`<span class="nm">${lab}</span><span class="file">${slotFile(k).slice(4)}</span><span class="fn ${st[1]}">${st[0]}</span>`;
+    d.innerHTML=`<span class="nm">${lab}</span><span class="file">${found[k]||k+'.mp3/m4a'}</span><span class="fn ${st[1]}">${st[0]}</span>`;
     const test=document.createElement('button');test.textContent=preview===k?'停止':'試聴';
     test.onclick=()=>{if(preview===k){stopAudio();preview=null}else if(urls[k]){play(k,false);preview=k}else toast('ファイルがありません');renderSlots()};
     d.append(test);l.appendChild(d);
