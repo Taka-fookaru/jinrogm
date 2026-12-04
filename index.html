@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="人狼GM">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="theme-color" content="#0b0d14">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<title>人狼GM</title>
+<style>
+:root{--bg:#0b0d14;--panel:#161a26;--line:#2a3044;--txt:#e8eaf0;--sub:#8a92a8;--wolf:#e0424b;--vil:#f2f2f2;--third:#3d8bff;--accent:#f0b429}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{height:100%;overscroll-behavior:none;-webkit-text-size-adjust:100%;touch-action:manipulation;background:var(--bg);color:var(--txt);font-family:"Noto Sans JP","Hiragino Sans","Yu Gothic",sans-serif;overflow:hidden}
+body{transition:background .6s}
+body.night{background:#070a1c}
+body.day{background:#1c1810}
+body.evening{background:#26120a}
+body.ending{background:#14101c}
+body.haison{background:#000}
+button{font:inherit;color:inherit;border:none;cursor:pointer;border-radius:12px;touch-action:manipulation}
+button:active{transform:scale(.97);filter:brightness(1.2)}
+.primary{background:var(--accent);color:#1a1200;font-weight:700}
+.sub{background:#2a2f40}
+.danger{background:#6b1f26}
+
+/* 右上ボタン */
+.topbar{position:fixed;top:calc(12px + env(safe-area-inset-top));right:calc(14px + env(safe-area-inset-right));display:flex;gap:10px;z-index:50}
+.topbar button{padding:10px 20px;font-size:18px;background:#2a2f40;border:1px solid #3a4158}
+#btnHaison{background:#5a1d22;border-color:#7a2a30}
+
+.screen{position:absolute;inset:0;display:none;flex-direction:column;padding:calc(14px + env(safe-area-inset-top)) calc(20px + env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom)) calc(20px + env(safe-area-inset-left))}
+.screen.active{display:flex}
+.center{align-items:center;justify-content:center;gap:4vh}
+
+/* セットアップ */
+.setupHead{display:flex;align-items:center;gap:14px;padding-right:230px;min-height:56px}
+.appTitle{font-size:26px;font-weight:800;letter-spacing:.1em;margin-right:6px}
+.stepper{display:flex;align-items:center;gap:8px;background:var(--panel);padding:4px 8px;border-radius:14px}
+.stepper button{width:48px;height:48px;font-size:28px;background:#2a2f40}
+.stepper .n{font-size:32px;font-weight:800;min-width:44px;text-align:center}
+.setupHead .sub,.setupHead .primary{padding:12px 18px;font-size:18px}
+#btnOpening{font-size:20px;padding:12px 26px}
+.summary{font-size:15px;color:var(--sub);flex:1}
+.cols{flex:1;display:grid;grid-template-columns:1fr 1.5fr 1fr;gap:12px;margin:10px 0;min-height:0}
+.col{background:var(--panel);border-radius:14px;padding:10px;display:flex;flex-direction:column;min-height:0;border-top:5px solid}
+.col.wolf{border-color:var(--wolf)}.col.vil{border-color:var(--vil)}.col.third{border-color:var(--third)}
+.col h3{font-size:18px;margin-bottom:8px;display:flex;justify-content:space-between}
+.chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:7px;overflow-y:auto;align-content:start}
+.chip{padding:10px 4px;font-size:16px;font-weight:700;text-align:center;border-radius:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip.wolf{background:var(--wolf);color:#fff}
+.chip.vil{background:var(--vil);color:#111}
+.chip.third{background:var(--third);color:#fff}
+.chip.citizen{opacity:.55}
+.palette{background:var(--panel);border-radius:14px;padding:8px 10px;display:flex;flex-direction:column;gap:6px}
+.prow{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.prow .lbl{font-size:14px;width:66px;color:var(--sub)}
+.pbtn{padding:8px 11px;font-size:15px;background:#232838;border-left:5px solid}
+.pbtn.wolf{border-color:var(--wolf)}.pbtn.vil{border-color:var(--vil)}.pbtn.third{border-color:var(--third)}
+.pbtn.other{border-color:var(--accent)}
+
+/* 役職一覧（略称） */
+.roleRow{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.rchip{padding:8px 14px;font-size:22px;font-weight:700;border-radius:10px}
+.rchip.wolf{background:var(--wolf);color:#fff}
+.rchip.vil{background:var(--vil);color:#111}
+.rchip.third{background:var(--third);color:#fff}
+.rchip small{font-size:.7em;margin-left:2px}
+
+.phase{font-size:9vh;font-weight:800;letter-spacing:.3em}
+.bigTitle{font-size:12vh;font-weight:800;letter-spacing:.2em}
+.msg{font-size:8vh;font-weight:800;text-align:center}
+.actions{display:flex;gap:20px;justify-content:center;flex-wrap:wrap}
+.big{font-size:4.2vh;padding:2.4vh 5vw;font-weight:700}
+
+/* 夜 */
+.elapsed{font-size:4vh;color:#9fb0e0;font-variant-numeric:tabular-nums}
+.dayBtns{display:grid;grid-template-columns:repeat(6,1fr);gap:16px;width:90%}
+.dayBtns button{font-size:6vh;padding:3vh 0;background:#22305a;font-weight:800;border:2px solid #3b4f8f}
+.endBtn{background:#4a2a5e;border:2px solid #6d3f8a}
+
+/* 昼 */
+.countdown{font-size:42vh;line-height:1;font-weight:800;font-variant-numeric:tabular-nums;font-family:"Roboto Mono","Consolas",monospace;color:#fff3d6;transition:color .3s}
+.countdown.red{color:#ff3b3b;animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.6}}
+.pausedLbl{font-size:4vh;color:var(--accent);height:5vh}
+.dayHead{font-size:5vh;font-weight:700;letter-spacing:.2em}
+
+/* エンディング */
+.winText{font-size:16vh;font-weight:900;letter-spacing:.1em;text-align:center}
+.winText.wolf{color:var(--wolf)}.winText.vil{color:#fff}.winText.third{color:var(--third)}
+.winBtns button{font-size:5vh;padding:4vh 4vw;font-weight:800}
+.winBtns .wolf{background:var(--wolf)}.winBtns .vil{background:#eee;color:#111}.winBtns .third{background:var(--third)}
+
+/* BGM設定 */
+#sSettings{padding-right:20px}
+.setHead{display:flex;align-items:center;gap:16px;padding-right:130px;margin-bottom:10px}
+.setHead h2{font-size:26px}
+.slotList{flex:1;overflow-y:auto;display:grid;grid-template-columns:1fr 1fr;gap:8px;align-content:start}
+.slot{background:var(--panel);border-radius:12px;padding:8px 12px;display:flex;align-items:center;gap:8px}
+.slot .nm{font-weight:700;width:150px;font-size:16px}
+.slot .file{width:130px;font-size:14px;font-family:Consolas,monospace;color:#c9cfdf}
+.slot .fn{flex:1;font-size:13px;color:var(--sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.slot .fn.ok{color:#7fd48a}
+.slot button{padding:8px 12px;font-size:14px;background:#2a2f40}
+.vol{display:flex;align-items:center;gap:10px;font-size:16px}
+.vol input{width:200px}
+.nightVol{display:flex;align-items:center;gap:14px;font-size:3.2vh;color:#9fb0e0}
+.nightVol input{width:32vw;height:40px}
+.vol b,.nightVol b{min-width:3.5em;display:inline-block}
+.palHead{display:none}
+#btnAddRole{display:none}
+.rotate{display:none}
+/* ===== スマホ（横向きで高さが低い画面） ===== */
+@media (max-height:520px){
+  .topbar button{padding:6px 12px;font-size:14px}
+  .screen{padding-top:calc(8px + env(safe-area-inset-top));padding-bottom:calc(8px + env(safe-area-inset-bottom))}
+  .setupHead{gap:8px;padding-right:150px;min-height:40px}
+  .appTitle,.summary{display:none}
+  .stepper{padding:2px 6px}.stepper button{width:36px;height:36px;font-size:20px}.stepper .n{font-size:22px;min-width:30px}
+  .setupHead .sub,.setupHead .primary{padding:8px 12px;font-size:14px}
+  #btnOpening{font-size:15px;padding:8px 14px}
+  #btnAddRole{display:inline-block}
+  .cols{margin:6px 0 0;gap:6px}
+  .col{padding:6px;border-top-width:4px}.col h3{font-size:13px;margin-bottom:4px}
+  .chips{grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:4px}
+  .chip{font-size:12px;padding:6px 2px;border-radius:7px}
+  .palette{display:none;position:fixed;inset:0;z-index:90;border-radius:0;overflow-y:auto;padding:calc(10px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) 10px calc(14px + env(safe-area-inset-left))}
+  body.palOpen .palette{display:flex}
+  .palHead{display:flex;justify-content:space-between;align-items:center;font-size:15px;font-weight:700}
+  .palHead button{padding:8px 18px;font-size:15px}
+  .prow .lbl{width:40px;font-size:12px}.pbtn{font-size:13px;padding:7px 9px}
+  .rchip{font-size:13px;padding:4px 8px;border-radius:7px}.roleRow{gap:5px}
+  .big{font-size:5.5vh;padding:2.2vh 4vw}
+  .dayBtns{gap:8px}.dayBtns button{border-radius:10px}
+  .box{min-width:340px;padding:18px 22px}.box p{font-size:18px;margin-bottom:14px}
+  .box .actions button{font-size:16px;padding:10px 22px}.box input{font-size:18px}
+  .campSel button{font-size:14px;padding:8px 10px}
+  .setHead{padding-right:90px;margin-bottom:4px;gap:10px}.setHead h2{font-size:18px}
+  .vol{font-size:13px;gap:6px}.vol input{width:110px}
+  #bgmReload,#setBack{padding:8px 12px!important;font-size:13px!important}
+  .slot{padding:5px 8px;gap:5px}.slot .nm{width:100px;font-size:12px}.slot .file{width:92px;font-size:10px}.slot .fn{font-size:10px}.slot button{padding:6px 9px;font-size:12px}
+  .toast{font-size:13px;bottom:auto;top:calc(8px + env(safe-area-inset-top));padding:8px 16px}
+}
+@media (orientation:portrait){
+  .rotate{display:flex;position:fixed;inset:0;z-index:300;background:#0b0d14;align-items:center;justify-content:center;flex-direction:column;gap:20px;font-size:24px;font-weight:700}
+  .rotate span{font-size:60px}
+}
+
+/* モーダル */
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.7);display:none;align-items:center;justify-content:center;z-index:100}
+.modal.show{display:flex}
+.box{background:#1d2233;border-radius:18px;padding:30px 36px;min-width:460px;text-align:center;border:1px solid #3a4158}
+.box p{font-size:26px;margin-bottom:24px;font-weight:700}
+.box .actions button{font-size:22px;padding:14px 36px}
+.box input{font-size:26px;padding:10px;width:200px;text-align:center;border-radius:10px;border:none;margin-bottom:16px;user-select:text;-webkit-user-select:text}
+.campSel{display:flex;gap:10px;justify-content:center;margin-bottom:20px}
+.campSel button{padding:12px 18px;font-size:18px;background:#2a2f40;border:3px solid transparent}
+.campSel button.sel{border-color:var(--accent)}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#333a50;padding:12px 24px;border-radius:12px;font-size:18px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:200}
+.toast.show{opacity:1}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <button id="btnHaison">廃村</button>
+  <button id="btnQuit">終了</button>
+</div>
+
+<!-- スタート（オープニング設定） -->
+<section id="sSetup" class="screen">
+  <div class="setupHead">
+    <div class="appTitle">人狼GM</div>
+    <div class="stepper"><button id="minus">−</button><span class="n" id="num">9</span><span>人</span><button id="plus">＋</button></div>
+    <div class="summary" id="summary"></div>
+    <button class="sub" id="btnAddRole">役職追加</button>
+    <button class="sub" id="btnReset">初期配置</button>
+    <button class="sub" id="btnBgm">BGM設定</button>
+    <button class="primary" id="btnOpening">オープニング ▶</button>
+  </div>
+  <div class="cols">
+    <div class="col wolf"><h3><span>人狼陣営</span><span id="cntW"></span></h3><div class="chips" id="colW"></div></div>
+    <div class="col vil"><h3><span>村人陣営</span><span id="cntV"></span></h3><div class="chips" id="colV"></div></div>
+    <div class="col third"><h3><span>第三陣営</span><span id="cntT"></span></h3><div class="chips" id="colT"></div></div>
+  </div>
+  <div class="palette" id="palette"></div>
+</section>
+
+<!-- オープニング -->
+<section id="sOpening" class="screen center">
+  <div class="bigTitle">オープニング</div>
+  <div class="roleRow" id="openRoles"></div>
+  <div class="actions"><button class="primary big" id="toNight1">夜へ（初日）</button></div>
+</section>
+
+<!-- 夜 -->
+<section id="sNight" class="screen center">
+  <div class="phase">夜</div>
+  <div class="elapsed">経過 <span id="nightEl">0:00</span></div>
+  <div class="nightVol">夜の音量 <input type="range" id="volNightLive" min="0" max="200" step="5"><b id="volNightLiveV"></b></div>
+  <div class="dayBtns" id="dayBtns"></div>
+  <div class="actions"><button class="big endBtn" id="nightEnding">エンディング</button></div>
+  <div class="roleRow" id="nightRoles"></div>
+</section>
+
+<!-- 昼 -->
+<section id="sDay" class="screen center" style="gap:1.5vh">
+  <div class="dayHead">昼 <span id="dayLen"></span></div>
+  <div class="countdown" id="cd">8:00</div>
+  <div class="pausedLbl" id="pausedLbl"></div>
+  <div class="actions">
+    <button class="sub big" id="btnPause">一時停止</button>
+    <button class="sub big" id="btnSkip">スキップ（夕方へ）</button>
+  </div>
+  <div class="roleRow" id="dayRoles"></div>
+</section>
+
+<!-- 夕方 -->
+<section id="sEvening" class="screen center">
+  <div class="phase" style="color:#ffb070">夕方</div>
+  <div class="msg">追放者を決めてください</div>
+  <div class="actions">
+    <button class="primary big" id="eveToNight">夜へ</button>
+    <button class="big endBtn" id="eveEnding">エンディング</button>
+  </div>
+  <div class="roleRow" id="eveRoles"></div>
+</section>
+
+<!-- 勝利陣営選択 -->
+<section id="sEndSel" class="screen center">
+  <div class="msg" style="font-size:7vh">勝利陣営を選んでください</div>
+  <div class="actions winBtns" id="winBtns"></div>
+</section>
+
+<!-- エンディング -->
+<section id="sEnding" class="screen center">
+  <div class="winText" id="winText"></div>
+  <div class="actions"><button class="sub big" id="endToStart">スタートへ</button></div>
+</section>
+
+<!-- 廃村 -->
+<section id="sHaison" class="screen center">
+  <div class="winText" style="color:#888">廃村</div>
+  <div class="actions"><button class="sub big" id="haisonToStart">スタートへ</button></div>
+</section>
+
+<!-- 終了 -->
+<section id="sClosed" class="screen center">
+  <div class="msg" style="color:#888">終了しました</div>
+  <div style="font-size:3vh;color:var(--sub)">アプリはホームボタン／履歴から閉じてください</div>
+  <div class="actions"><button class="sub big" id="closedToStart">スタートへ</button></div>
+</section>
+
+<!-- BGM設定 -->
+<section id="sSettings" class="screen">
+  <div class="setHead">
+    <h2>BGM設定</h2>
+    <div class="vol">通常 <input type="range" id="vol" min="0" max="200" step="5"><b id="volV"></b></div>
+    <div class="vol">夜 <input type="range" id="volNight" min="0" max="200" step="5"><b id="volNightV"></b></div>
+    <button class="sub" style="padding:12px 18px;font-size:16px;margin-left:auto" id="bgmReload">BGMを再読込</button>
+    <button class="primary" style="padding:12px 24px;font-size:18px" id="setBack">戻る</button>
+  </div>
+  <div style="font-size:14px;color:var(--sub);margin-bottom:8px">bgmフォルダに下のファイル名で置くと自動で紐づきます（mp3）。曲を差し替えたらWi-Fi接続中に「BGMを再読込」。</div>
+  <div class="slotList" id="slotList"></div>
+</section>
+
+<!-- 確認モーダル -->
+<div class="modal" id="mConfirm"><div class="box">
+  <p id="mMsg"></p>
+  <div class="actions"><button class="sub" id="mNo">キャンセル</button><button class="primary" id="mYes">OK</button></div>
+</div></div>
+
+<!-- その他入力モーダル -->
+<div class="modal" id="mOther"><div class="box">
+  <p>その他の役職（略称）</p>
+  <input id="oName" maxlength="4" placeholder="略称">
+  <div class="campSel" id="oCamp">
+    <button data-c="w">人狼陣営</button><button data-c="v" class="sel">村人陣営</button><button data-c="t">第三陣営</button>
+  </div>
+  <div class="actions"><button class="sub" id="oNo">キャンセル</button><button class="primary" id="oYes">追加</button></div>
+</div></div>
+
+<div class="toast" id="toast"></div>
+<div class="rotate"><span>↻</span>横向きにしてください</div>
+
+<script>
+'use strict';
+// ===== 役職マスタ（n=正式名, a=略称, c=陣営 w/v/t） =====
+const ROLES=[
+ ['市民','市民','v'],['予言者','占師','v'],['ボディーガード','騎士','v'],['霊媒師','霊媒','v'],['パン屋','パン','v'],
+ ['ハンター','ハン','v'],['共有者','共有','v'],['独裁者','独裁','v'],['タフガイ','タフ','v'],['カウンセラー','カウ','v'],
+ ['奇術師','奇術','v'],['罠師','罠師','v'],['騎士団','騎団','v'],['王様','王様','v'],['アンドロイド','アン','v'],['呪われた者','呪い','v'],
+ ['人狼','人狼','w'],['人狼の子ども','子狼','w'],['裏切り者','狂人','w'],['裏切りの共有者','裏共','w'],['内通者','内通','w'],
+ ['裏切りの襲撃者','襲撃','w'],['スパイ','スパ','w'],['一匹狼','一匹','w'],
+ ['影武者','影武','t'],['妖狐','妖狐','t'],['神様','神様','t'],['恋人','恋人','t'],['案山子','案山','t']
+].map(([n,a,c],i)=>({n,a,c,o:i}));
+const CLS={w:'wolf',v:'vil',t:'third'};
+const CAMPNAME={w:'人狼陣営',v:'村人陣営',t:'第三陣営'};
+const MIN=7,MAX=15,DAYS=[8,7,6,5,4,3];
+const R=n=>ROLES.find(r=>r.n===n);
+const CIT=R('市民');
+
+// ===== BGMスロット =====
+const SLOTS=[['opening','オープニング'],['night','夜'],['evening','夕方']];
+DAYS.forEach(d=>SLOTS.push(['day'+d,'昼 '+d+'分']));
+DAYS.forEach(d=>SLOTS.push(['day'+d+'last','昼 '+d+'分 残り1分']));
+SLOTS.push(['ending','エンディング'],['haison','廃村']);
+const slotFile=k=>'bgm/'+k.replace('last','_last')+'.mp3';
+const slotLabel=k=>(SLOTS.find(s=>s[0]===k)||[k,k])[1];
+
+// ===== 状態 =====
+const $=id=>document.getElementById(id);
+const ls={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let num=ls.get('num',9);
+let comp=ls.get('comp',null);
+let vol=ls.get('vol',80);
+let volNight=ls.get('volNight',100);
+const defWolves=n=>n<=8?1:n<=12?2:3;
+function defaultComp(n){
+  const c=[];for(let i=0;i<defWolves(n);i++)c.push(R('人狼'));
+  ['裏切り者','予言者','ボディーガード','霊媒師'].forEach(x=>c.push(R(x)));
+  while(c.length<n)c.push(CIT);return c;
+}
+if(!Array.isArray(comp)||comp.length!==num)comp=defaultComp(num);
+const save=()=>{ls.set('num',num);ls.set('comp',comp)};
+
+// ===== 画面切替 =====
+let cur='sSetup';
+const BODYCLS={sNight:'night',sDay:'day',sEvening:'evening',sEndSel:'ending',sEnding:'ending',sHaison:'haison',sOpening:'ending'};
+function show(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('active',s.id===id));
+  document.body.className=BODYCLS[id]||'';
+  cur=id;
+  $('btnHaison').style.display=['sSetup','sSettings','sClosed','sHaison'].includes(id)?'none':'';
+}
+function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('show'),2200)}
+function confirmBox(msg,ok='OK'){
+  return new Promise(res=>{
+    $('mMsg').textContent=msg;$('mYes').textContent=ok;$('mConfirm').classList.add('show');
+    const done=v=>{$('mConfirm').classList.remove('show');$('mYes').onclick=$('mNo').onclick=null;res(v)};
+    $('mYes').onclick=()=>done(true);$('mNo').onclick=()=>done(false);
+  });
+}
+
+// ===== セットアップ描画 =====
+const sortKey=r=>r.o==null?999:r.o;
+function renderSetup(){
+  $('num').textContent=num;
+  const cols={w:$('colW'),v:$('colV'),t:$('colT')};
+  Object.values(cols).forEach(e=>e.innerHTML='');
+  const idx=comp.map((r,i)=>i).sort((a,b)=>sortKey(comp[a])-sortKey(comp[b]));
+  const cnt={w:0,v:0,t:0};
+  idx.forEach(i=>{
+    const r=comp[i];cnt[r.c]++;
+    const b=document.createElement('button');
+    b.className='chip '+CLS[r.c]+(r===CIT||r.n==='市民'?' citizen':'');
+    b.textContent=r.n;
+    b.onclick=()=>removeAt(i);
+    cols[r.c].appendChild(b);
+  });
+  $('cntW').textContent=cnt.w;$('cntV').textContent=cnt.v;$('cntT').textContent=cnt.t;
+  $('summary').textContent=`人狼${cnt.w}／村人${cnt.v}／第三${cnt.t}　役職をタップで追加、配置をタップで市民に戻す`;
+  save();
+}
+function renderPalette(){
+  const p=$('palette');p.innerHTML='<div class="palHead"><span>役職をタップで追加</span><button class="primary" id="palClose">閉じる</button></div>';
+  $('palClose').onclick=()=>document.body.classList.remove('palOpen');
+  ['w','v','t'].forEach(c=>{
+    const row=document.createElement('div');row.className='prow';
+    row.innerHTML=`<span class="lbl">${CAMPNAME[c].replace('陣営','')}</span>`;
+    ROLES.filter(r=>r.c===c&&r.n!=='市民').forEach(r=>{
+      const b=document.createElement('button');b.className='pbtn '+CLS[c];b.textContent=r.n;
+      b.onclick=()=>addRole(r);row.appendChild(b);
+    });
+    if(c==='t'){const b=document.createElement('button');b.className='pbtn other';b.textContent='その他（入力）';b.onclick=openOther;row.appendChild(b)}
+    p.appendChild(row);
+  });
+}
+function addRole(r){
+  const i=comp.findIndex(x=>x.n==='市民');
+  if(i<0){toast('市民がいません。先に配置済みの役職をタップして外してください');return}
+  comp.splice(i,1);comp.push(r);renderSetup();
+}
+function removeAt(i){if(comp[i].n==='市民')return;comp[i]=CIT;renderSetup()}
+function setNum(n){
+  n=Math.max(MIN,Math.min(MAX,n));if(n===num)return;
+  num=n;comp=defaultComp(num);renderSetup();
+}
+// 陣営ごとに集計した略称チップ
+function renderRoles(el){
+  el.innerHTML='';const m=new Map();
+  comp.forEach(r=>{const k=r.c+'|'+r.a;m.set(k,{r,c:(m.get(k)?.c||0)+1})});
+  [...m.values()].sort((a,b)=>'wvt'.indexOf(a.r.c)-'wvt'.indexOf(b.r.c)||sortKey(a.r)-sortKey(b.r)).forEach(({r,c})=>{
+    const s=document.createElement('span');s.className='rchip '+CLS[r.c];
+    s.innerHTML=r.a+(c>1?`<small>×${c}</small>`:'');el.appendChild(s);
+  });
+}
+
+// その他（フリー入力）
+let oCamp='v';
+function openOther(){$('oName').value='';$('mOther').classList.add('show');setTimeout(()=>$('oName').focus(),50)}
+$('oCamp').querySelectorAll('button').forEach(b=>b.onclick=()=>{oCamp=b.dataset.c;$('oCamp').querySelectorAll('button').forEach(x=>x.classList.toggle('sel',x===b))});
+$('oNo').onclick=()=>$('mOther').classList.remove('show');
+$('oYes').onclick=()=>{
+  const a=$('oName').value.trim();if(!a){toast('略称を入力してください');return}
+  $('mOther').classList.remove('show');addRole({n:a,a,c:oCamp,o:null});
+};
+
+// ===== 音声（bgmフォルダの決まったファイル名で紐づけ） =====
+const audio=new Audio();audio.preload='auto';audio.playsInline=true;
+let actx=null,gain=null,curSlot=null;
+// 最初のタップで音声の経路を作る（iPhoneは音量をゲインで制御、マナースイッチの影響も受けにくくする）
+function unlockAudio(){
+  try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+  if(actx){if(actx.state!=='running')actx.resume().catch(()=>{});return}
+  try{
+    const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+    actx=new AC();const src=actx.createMediaElementSource(audio);gain=actx.createGain();
+    src.connect(gain);gain.connect(actx.destination);applyVol();
+  }catch(e){actx=null;gain=null}
+}
+document.addEventListener('pointerdown',unlockAudio,true);
+document.addEventListener('visibilitychange',()=>{if(actx&&document.visibilityState==='visible')actx.resume().catch(()=>{})});
+// 夜BGMのときだけ夜の音量を使う（100%超はゲインで増幅）
+function applyVol(){
+  const v=(curSlot==='night'?volNight:vol)/100;
+  if(gain){audio.volume=1;gain.gain.value=v}else audio.volume=Math.min(1,v);
+}
+const urls={},stat={}; // stat: ok / none / unk
+async function loadBgm(){
+  await Promise.all(SLOTS.map(async([k])=>{
+    const f=slotFile(k);
+    try{
+      const r=await fetch(f);
+      if(r.ok){urls[k]=URL.createObjectURL(await r.blob());stat[k]='ok'}else stat[k]='none';
+    }catch(e){urls[k]=f;stat[k]='unk'} // PCでindex.htmlを直接開いたとき
+  }));
+  if(cur==='sSettings')renderSlots();
+}
+function play(slot,loop=true){
+  audio.pause();curSlot=slot;
+  const u=urls[slot];
+  if(!u){audio.removeAttribute('src');toast('BGM未設定：'+slotLabel(slot));return}
+  audio.src=u;audio.loop=loop;applyVol();
+  audio.play().catch(e=>console.warn(e));
+}
+function stopAudio(){audio.pause();audio.removeAttribute('src');try{audio.load()}catch(e){}}
+
+// ===== スリープ防止・全画面 =====
+let wl=null;
+async function keepAwake(){try{if('wakeLock' in navigator&&!wl){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>wl=null)}}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&!['sSetup','sSettings','sClosed'].includes(cur))keepAwake()});
+async function goFull(){
+  try{if(!matchMedia('(display-mode: fullscreen)').matches&&!document.fullscreenElement&&document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen()}catch(e){}
+  try{if(screen.orientation&&screen.orientation.lock)await screen.orientation.lock('landscape')}catch(e){}
+}
+
+// ===== タイマー類 =====
+let nightIv=null,nightStart=0;
+const day={len:0,end:0,remain:0,paused:false,last:false,iv:null};
+const fmt=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+function stopTimers(){clearInterval(nightIv);clearInterval(day.iv);nightIv=day.iv=null}
+
+function startNight(){
+  stopTimers();show('sNight');renderRoles($('nightRoles'));play('night');
+  nightStart=performance.now();$('nightEl').textContent='0:00';
+  nightIv=setInterval(()=>{$('nightEl').textContent=fmt(Math.floor((performance.now()-nightStart)/1000))},500);
+}
+function startDay(min){
+  stopTimers();show('sDay');renderRoles($('dayRoles'));
+  Object.assign(day,{len:min,remain:min*60000,end:performance.now()+min*60000,paused:false,last:false});
+  $('dayLen').textContent=min+'分';$('btnPause').textContent='一時停止';$('pausedLbl').textContent='';
+  play('day'+min);dayTick();day.iv=setInterval(dayTick,100);
+}
+function dayTick(){
+  if(!day.paused)day.remain=day.end-performance.now();
+  const r=Math.max(0,day.remain),s=Math.ceil(r/1000);
+  const cd=$('cd');cd.textContent=fmt(s);cd.classList.toggle('red',s<=15&&s>0);
+  if(!day.last&&r<=60000&&r>0){
+    day.last=true;
+    if(urls['day'+day.len+'last']){play('day'+day.len+'last');if(day.paused)audio.pause()}
+  }
+  if(r<=0)toEvening();
+}
+function toEvening(){stopTimers();show('sEvening');renderRoles($('eveRoles'));play('evening')}
+$('btnPause').onclick=()=>{
+  if(!day.paused){day.paused=true;day.remain=day.end-performance.now();audio.pause();$('btnPause').textContent='再開';$('pausedLbl').textContent='一時停止中'}
+  else{day.paused=false;day.end=performance.now()+day.remain;if(audio.src)audio.play().catch(()=>{});$('btnPause').textContent='一時停止';$('pausedLbl').textContent=''}
+};
+$('btnSkip').onclick=async()=>{if(await confirmBox('議論を終えて夕方へ進みますか？','夕方へ'))toEvening()};
+
+// ===== エンディング =====
+function goEnding(){
+  stopTimers();play('ending');show('sEndSel');
+  const box=$('winBtns');box.innerHTML='';
+  const opts=[{t:'村人陣営',c:'v'},{t:'人狼陣営',c:'w'}];
+  const thirds=[...new Set(comp.filter(r=>r.c==='t').map(r=>r.n))];
+  if(thirds.length)thirds.forEach(n=>opts.push({t:n,c:'t'}));else opts.push({t:'第三陣営',c:'t'});
+  opts.forEach(o=>{const b=document.createElement('button');b.className=CLS[o.c];b.textContent=o.t;
+    b.onclick=()=>{const w=$('winText');w.className='winText '+CLS[o.c];w.textContent=o.t+' 勝利';show('sEnding')};box.appendChild(b)});
+}
+function toStart(){stopTimers();stopAudio();show('sSetup');renderSetup()}
+
+// ===== ボタン割当 =====
+$('btnAddRole').onclick=()=>document.body.classList.add('palOpen');
+$('minus').onclick=()=>setNum(num-1);
+$('plus').onclick=()=>setNum(num+1);
+$('btnReset').onclick=async()=>{if(await confirmBox('初期配置に戻しますか？'))
+  {comp=defaultComp(num);renderSetup()}};
+$('btnOpening').onclick=()=>{goFull();keepAwake();show('sOpening');renderRoles($('openRoles'));play('opening')};
+$('toNight1').onclick=startNight;
+DAYS.forEach(d=>{const b=document.createElement('button');b.textContent=d+'分';b.onclick=()=>startDay(d);$('dayBtns').appendChild(b)});
+$('nightEnding').onclick=goEnding;
+$('eveToNight').onclick=startNight;
+$('eveEnding').onclick=goEnding;
+$('endToStart').onclick=toStart;
+$('haisonToStart').onclick=toStart;
+$('closedToStart').onclick=toStart;
+$('btnHaison').onclick=async()=>{if(await confirmBox('廃村にしますか？','廃村する')){stopTimers();show('sHaison');play('haison')}};
+$('btnQuit').onclick=async()=>{
+  if(!await confirmBox('終了しますか？','終了する'))return;
+  stopTimers();stopAudio();try{wl&&wl.release()}catch(e){}
+  try{if(document.fullscreenElement)document.exitFullscreen()}catch(e){}
+  show('sClosed');try{window.close()}catch(e){}
+};
+
+// ===== BGM設定画面 =====
+let preview=null;
+const STATTXT={ok:['OK','ok'],none:['ファイルなし',''],unk:['未確認（PC直開き）','']};
+function renderSlots(){
+  const l=$('slotList');l.innerHTML='';
+  SLOTS.forEach(([k,lab])=>{
+    const d=document.createElement('div');d.className='slot';
+    const st=STATTXT[stat[k]]||['読込中…',''];
+    d.innerHTML=`<span class="nm">${lab}</span><span class="file">${slotFile(k).slice(4)}</span><span class="fn ${st[1]}">${st[0]}</span>`;
+    const test=document.createElement('button');test.textContent=preview===k?'停止':'試聴';
+    test.onclick=()=>{if(preview===k){stopAudio();preview=null}else if(urls[k]){play(k,false);preview=k}else toast('ファイルがありません');renderSlots()};
+    d.append(test);l.appendChild(d);
+  });
+}
+$('btnBgm').onclick=()=>{preview=null;renderSlots();show('sSettings');try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}};
+$('setBack').onclick=()=>{stopAudio();preview=null;show('sSetup')};
+$('bgmReload').onclick=async()=>{
+  if(!navigator.onLine){toast('Wi-Fiにつないでから実行してください');return}
+  if(!await confirmBox('BGMを読み込み直しますか？','再読込'))return;
+  try{const ks=await caches.keys();await Promise.all(ks.filter(k=>k.startsWith('jinrogm-bgm')).map(k=>caches.delete(k)))}catch(e){}
+  location.reload();
+};
+function syncVolUI(){
+  $('vol').value=vol;$('volV').textContent=vol+'%';
+  $('volNight').value=volNight;$('volNightV').textContent=volNight+'%';
+  $('volNightLive').value=volNight;$('volNightLiveV').textContent=volNight+'%';
+}
+const setNightVol=v=>{volNight=v;ls.set('volNight',v);syncVolUI();applyVol()};
+$('vol').oninput=e=>{vol=+e.target.value;ls.set('vol',vol);syncVolUI();applyVol()};
+$('volNight').oninput=e=>setNightVol(+e.target.value);
+$('volNightLive').oninput=e=>setNightVol(+e.target.value);
+syncVolUI();
+audio.addEventListener('ended',()=>{if(cur==='sSettings'){preview=null;renderSlots()}});
+
+// ===== 起動 =====
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+renderPalette();renderSetup();show('sSetup');loadBgm();
+</script>
+</body>
+</html>
