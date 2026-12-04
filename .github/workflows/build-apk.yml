@@ -8,6 +8,9 @@ on:
       - 'android/**'
       - '.github/workflows/build-apk.yml'
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -24,7 +27,16 @@ jobs:
           gradle-version: '8.9'
       - name: Build
         run: gradle -p android assembleDebug --no-daemon
+      - name: Rename APK
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk jinrogm.apk
       - uses: actions/upload-artifact@v4
         with:
           name: jinrogm-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          path: jinrogm.apk
+      - name: Publish download link
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: apk
+          name: 人狼GM Android版
+          files: jinrogm.apk
+          make_latest: true
