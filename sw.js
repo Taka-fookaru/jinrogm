@@ -1,6 +1,6 @@
 // アプリ本体：ネット優先（更新を自動反映）、つながらなければキャッシュ
 // BGM：キャッシュ優先（毎回ダウンロードしない）。差し替えはアプリの「BGMを再読込」で
-const C = 'jinrogm-app-v7';
+const C = 'jinrogm-app-v8';
 const CB = 'jinrogm-bgm-v1';
 const FILES = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './icon-180.png'];
 const BGM = ['opening', 'night', 'evening', 'ending', 'haison'];

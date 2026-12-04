@@ -340,7 +340,8 @@ function confirmBox(msg,ok='OK'){
   return new Promise(res=>{
     $('mMsg').textContent=msg;$('mYes').textContent=ok;$('mConfirm').classList.add('show');
     const done=v=>{$('mConfirm').classList.remove('show');$('mYes').onclick=$('mNo').onclick=null;res(v)};
-    $('mYes').onclick=()=>done(true);$('mNo').onclick=()=>done(false);
+    const t0=performance.now(),ready=()=>performance.now()-t0>400;
+    $('mYes').onclick=()=>{if(ready())done(true)};$('mNo').onclick=()=>{if(ready())done(false)};
   });
 }
 
@@ -513,7 +514,7 @@ function goEnding(){
   const thirds=[...new Set(comp.filter(r=>r.c==='t').map(r=>r.n))];
   if(thirds.length)thirds.forEach(n=>opts.push({t:n,c:'t'}));else opts.push({t:'第三陣営',c:'t'});
   opts.forEach(o=>{const b=document.createElement('button');b.className=CLS[o.c];b.textContent=o.t;
-    b.onclick=()=>{const w=$('winText');w.className='winText '+CLS[o.c];w.textContent=o.t+' 勝利';show('sEnding')};box.appendChild(b)});
+    b.onclick=async()=>{if(!await confirmBox(o.t+' の勝利で終わりますか？','決定'))return;const w=$('winText');w.className='winText '+CLS[o.c];w.textContent=o.t+' 勝利';show('sEnding')};box.appendChild(b)});
 }
 function toStart(){stopTimers();stopAudio();setOpeningBtn(false);show('sSetup');renderSetup()}
 
@@ -529,13 +530,15 @@ $('btnOpening').onclick=()=>{
   if(curSlot==='opening'&&!audio.paused){stopAudio();curSlot=null;setOpeningBtn(false);return}
   goFull();keepAwake();play('opening');setOpeningBtn(true);
 };
-$('btnToNight').onclick=()=>{goFull();keepAwake();setOpeningBtn(false);startNight()};
-DAYS.forEach(d=>{const b=document.createElement('button');b.textContent=d+'分';b.onclick=()=>startDay(d);$('dayBtns').appendChild(b)});
-$('nightEnding').onclick=goEnding;
-$('eveToNight').onclick=startNight;
-$('eveEnding').onclick=goEnding;
-$('endToStart').onclick=toStart;
-$('haisonToStart').onclick=toStart;
+$('btnToNight').onclick=async()=>{if(!await confirmBox('夜（初日）へ進みますか？','夜へ'))return;goFull();keepAwake();setOpeningBtn(false);startNight()};
+DAYS.forEach(d=>{const b=document.createElement('button');b.textContent=d+'分';b.onclick=async()=>{if(await confirmBox('昼（'+d+'分）を始めますか？','開始'))startDay(d)};$('dayBtns').appendChild(b)});
+const askEnding=async()=>{if(await confirmBox('エンディングに進みますか？','エンディング'))goEnding()};
+const askStart=async()=>{if(await confirmBox('スタート画面に戻りますか？','戻る'))toStart()};
+$('nightEnding').onclick=askEnding;
+$('eveToNight').onclick=async()=>{if(await confirmBox('夜へ進みますか？','夜へ'))startNight()};
+$('eveEnding').onclick=askEnding;
+$('endToStart').onclick=askStart;
+$('haisonToStart').onclick=askStart;
 $('closedToStart').onclick=toStart;
 $('btnHaison').onclick=async()=>{if(await confirmBox('廃村にしますか？','廃村する')){stopTimers();show('sHaison');play('haison')}};
 $('btnQuit').onclick=async()=>{
