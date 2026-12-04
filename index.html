@@ -308,9 +308,8 @@ const CIT=R('市民');
 // ===== BGMスロット =====
 const SLOTS=[['opening','オープニング'],['night','夜'],['evening','夕方']];
 DAYS.forEach(d=>SLOTS.push(['day'+d,'昼 '+d+'分']));
-DAYS.forEach(d=>SLOTS.push(['day'+d+'last','昼 '+d+'分 残り1分']));
 SLOTS.push(['ending','エンディング'],['haison','廃村']);
-const slotFile=k=>'bgm/'+k.replace('last','_last')+'.mp3';
+const slotFile=k=>'bgm/'+k+'.mp3';
 const slotLabel=k=>(SLOTS.find(s=>s[0]===k)||[k,k])[1];
 
 // ===== 状態 =====
@@ -475,22 +474,18 @@ function startDay(min){
   stopTimers();show('sDay');renderRoles($('dayRoles'));
   Object.assign(day,{len:min,remain:min*60000,end:performance.now()+min*60000,paused:false,last:false});
   $('dayLen').textContent=min+'分';$('btnPause').textContent='一時停止';$('pausedLbl').textContent='';
-  play('day'+min);dayTick();day.iv=setInterval(dayTick,100);
+  play('day'+min,false);dayTick();day.iv=setInterval(dayTick,100);
 }
 function dayTick(){
   if(!day.paused)day.remain=day.end-performance.now();
   const r=Math.max(0,day.remain),s=Math.ceil(r/1000);
   const cd=$('cd');cd.textContent=fmt(s);cd.classList.toggle('red',s<=15&&s>0);
-  if(!day.last&&r<=60000&&r>0){
-    day.last=true;
-    if(urls['day'+day.len+'last']){play('day'+day.len+'last');if(day.paused)audio.pause()}
-  }
   if(r<=0)toEvening();
 }
 function toEvening(){stopTimers();show('sEvening');renderRoles($('eveRoles'));play('evening')}
 $('btnPause').onclick=()=>{
   if(!day.paused){day.paused=true;day.remain=day.end-performance.now();audio.pause();$('btnPause').textContent='再開';$('pausedLbl').textContent='一時停止中'}
-  else{day.paused=false;day.end=performance.now()+day.remain;if(audio.src)audio.play().catch(()=>{});$('btnPause').textContent='一時停止';$('pausedLbl').textContent=''}
+  else{day.paused=false;day.end=performance.now()+day.remain;if(audio.src&&!audio.ended)audio.play().catch(()=>{});$('btnPause').textContent='一時停止';$('pausedLbl').textContent=''}
 };
 $('btnSkip').onclick=async()=>{if(await confirmBox('議論を終えて夕方へ進みますか？','夕方へ'))toEvening()};
 
