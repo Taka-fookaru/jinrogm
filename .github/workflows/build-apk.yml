@@ -4,13 +4,17 @@ on:
   workflow_dispatch:
   push:
     paths:
+      - 'android.zip'
       - 'android/**'
+      - '.github/workflows/build-apk.yml'
 
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Unzip android
+        run: if [ -f android.zip ]; then unzip -o android.zip; fi
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
