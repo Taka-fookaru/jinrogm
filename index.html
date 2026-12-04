@@ -300,6 +300,8 @@ const ROLES=[
  ['裏切りの襲撃者','襲撃','w'],['スパイ','スパ','w'],['一匹狼','一匹','w'],
  ['影武者','影武','t'],['妖狐','妖狐','t'],['神様','神様','t'],['恋人','恋人','t'],['案山子','案山','t']
 ].map(([n,a,c],i)=>({n,a,c,o:i}));
+// Android版アプリ（APK）から開いているか
+const IS_APP=/JinroGMApp/.test(navigator.userAgent);
 const CLS={w:'wolf',v:'vil',t:'third'};
 const CAMPNAME={w:'人狼陣営',v:'村人陣営',t:'第三陣営'};
 const MIN=7,MAX=15,DAYS=[8,7,6,5,4,3];
@@ -453,7 +455,10 @@ function onSlotLoaded(k){
   loadedN++;
   const b=$('btnStart'),info=$('loadInfo');
   if(info)info.textContent=loadedN<SLOTS.length?'曲の読み込み '+loadedN+'/'+SLOTS.length:'';
-  if(b&&b.disabled&&(k==='opening'||loadedN>=SLOTS.length)){b.disabled=false;b.textContent='タップしてはじめる'}
+  if(b&&b.disabled&&(k==='opening'||loadedN>=SLOTS.length)){
+    b.disabled=false;b.textContent='タップしてはじめる';
+    if(IS_APP)autoStart(); // アプリ版はタップなしで始める
+  }
 }
 async function loadBgm(){
   await Promise.all(SLOTS.map(async([k])=>{try{await loadSlot(k)}finally{onSlotLoaded(k)}}));
@@ -475,7 +480,11 @@ function play(slot,loop=true){
   if(!u){audio.removeAttribute('src');toast('BGM未設定：'+slotLabel(slot));return}
   audio.src=u;audio.loop=loop;applyVol();
   if(actx&&actx.state!=='running')actx.resume().catch(()=>{});
-  audio.play().then(()=>{lastErr=''}).catch(e=>{lastErr='play:'+e.name;toast('再生できませんでした（画面をタップしてください）')});
+  audio.play().then(()=>{lastErr=''}).catch(e=>{
+    lastErr='play:'+e.name;
+    if(slot==='opening'&&cur==='sSetup'){$('splash').classList.remove('hide')} // もう一度タップしてもらう
+    else toast('再生できませんでした（画面をタップしてください）');
+  });
 }
 function stopAudio(){audio.pause();audio.removeAttribute('src');try{audio.load()}catch(e){}}
 
@@ -550,6 +559,7 @@ $('btnQuit').onclick=async()=>{
   if(!await confirmBox('終了しますか？','終了する'))return;
   stopTimers();stopAudio();try{wl&&wl.release()}catch(e){}
   try{if(document.fullscreenElement)document.exitFullscreen()}catch(e){}
+  if(window.JinroApp&&JinroApp.exit){JinroApp.exit();return} // アプリ版はアプリを閉じる
   show('sClosed');try{window.close()}catch(e){}
 };
 
@@ -594,6 +604,10 @@ renderPalette();renderSetup();show('sSetup');
 // 曲の読み込みが終わったら「タップしてはじめる」を押せるようにする
 loadBgm();
 $('btnStart').onclick=()=>{$('splash').classList.add('hide');goFull();keepAwake();play('opening')};
+function autoStart(){
+  if($('splash').classList.contains('hide'))return;
+  $('splash').classList.add('hide');keepAwake();unlockAudio();play('opening');
+}
 </script>
 </body>
 </html>
