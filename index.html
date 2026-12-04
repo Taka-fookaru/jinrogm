@@ -44,7 +44,9 @@ button:active{transform:scale(.97);filter:brightness(1.2)}
 .stepper button{width:48px;height:48px;font-size:28px;background:#2a2f40}
 .stepper .n{font-size:32px;font-weight:800;min-width:44px;text-align:center}
 .setupHead .sub,.setupHead .primary{padding:12px 18px;font-size:18px}
-#btnOpening{font-size:20px;padding:12px 26px}
+#btnOpening{font-size:18px;padding:12px 18px}
+#btnOpening.on{background:#3b4f8f;color:#fff}
+#btnToNight{font-size:20px;padding:12px 26px}
 .summary{font-size:15px;color:var(--sub);flex:1}
 .cols{flex:1;display:grid;grid-template-columns:1fr 1.5fr 1fr;gap:12px;margin:10px 0;min-height:0}
 .col{background:var(--panel);border-radius:14px;padding:10px;display:flex;flex-direction:column;min-height:0;border-top:5px solid}
@@ -123,7 +125,7 @@ button:active{transform:scale(.97);filter:brightness(1.2)}
   .appTitle,.summary{display:none}
   .stepper{padding:2px 6px}.stepper button{width:36px;height:36px;font-size:20px}.stepper .n{font-size:22px;min-width:30px}
   .setupHead .sub,.setupHead .primary{padding:8px 12px;font-size:14px}
-  #btnOpening{font-size:15px;padding:8px 14px}
+  #btnOpening,#btnToNight{font-size:14px;padding:8px 12px}
   #btnAddRole{display:inline-block}
   .cols{margin:6px 0 0;gap:6px}
   .col{padding:6px;border-top-width:4px}.col h3{font-size:13px;margin-bottom:4px}
@@ -181,7 +183,8 @@ button:active{transform:scale(.97);filter:brightness(1.2)}
     <button class="sub" id="btnAddRole">役職追加</button>
     <button class="sub" id="btnReset">初期配置</button>
     <button class="sub" id="btnBgm">BGM設定</button>
-    <button class="primary" id="btnOpening">オープニング ▶</button>
+    <button class="sub" id="btnOpening">♪ オープニング</button>
+    <button class="primary" id="btnToNight">夜へ（初日）▶</button>
   </div>
   <div class="cols">
     <div class="col wolf"><h3><span>人狼陣営</span><span id="cntW"></span></h3><div class="chips" id="colW"></div></div>
@@ -191,12 +194,6 @@ button:active{transform:scale(.97);filter:brightness(1.2)}
   <div class="palette" id="palette"></div>
 </section>
 
-<!-- オープニング -->
-<section id="sOpening" class="screen center">
-  <div class="bigTitle">オープニング</div>
-  <div class="roleRow" id="openRoles"></div>
-  <div class="actions"><button class="primary big" id="toNight1">夜へ（初日）</button></div>
-</section>
 
 <!-- 夜 -->
 <section id="sNight" class="screen center">
@@ -331,7 +328,7 @@ const save=()=>{ls.set('num',num);ls.set('comp',comp)};
 
 // ===== 画面切替 =====
 let cur='sSetup';
-const BODYCLS={sNight:'night',sDay:'day',sEvening:'evening',sEndSel:'ending',sEnding:'ending',sHaison:'haison',sOpening:'ending'};
+const BODYCLS={sNight:'night',sDay:'day',sEvening:'evening',sEndSel:'ending',sEnding:'ending',sHaison:'haison'};
 function show(id){
   document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('active',s.id===id));
   document.body.className=BODYCLS[id]||'';
@@ -518,7 +515,7 @@ function goEnding(){
   opts.forEach(o=>{const b=document.createElement('button');b.className=CLS[o.c];b.textContent=o.t;
     b.onclick=()=>{const w=$('winText');w.className='winText '+CLS[o.c];w.textContent=o.t+' 勝利';show('sEnding')};box.appendChild(b)});
 }
-function toStart(){stopTimers();stopAudio();show('sSetup');renderSetup()}
+function toStart(){stopTimers();stopAudio();setOpeningBtn(false);show('sSetup');renderSetup()}
 
 // ===== ボタン割当 =====
 $('btnAddRole').onclick=()=>document.body.classList.add('palOpen');
@@ -526,8 +523,13 @@ $('minus').onclick=()=>setNum(num-1);
 $('plus').onclick=()=>setNum(num+1);
 $('btnReset').onclick=async()=>{if(await confirmBox('初期配置に戻しますか？'))
   {comp=defaultComp(num);renderSetup()}};
-$('btnOpening').onclick=()=>{goFull();keepAwake();show('sOpening');renderRoles($('openRoles'));play('opening')};
-$('toNight1').onclick=startNight;
+// オープニング：役職選択画面のままBGMだけ流す（もう一度押すと停止）
+function setOpeningBtn(on){const b=$('btnOpening');b.classList.toggle('on',on);b.textContent=on?'■ BGM停止':'♪ オープニング'}
+$('btnOpening').onclick=()=>{
+  if(curSlot==='opening'&&!audio.paused){stopAudio();curSlot=null;setOpeningBtn(false);return}
+  goFull();keepAwake();play('opening');setOpeningBtn(true);
+};
+$('btnToNight').onclick=()=>{goFull();keepAwake();setOpeningBtn(false);startNight()};
 DAYS.forEach(d=>{const b=document.createElement('button');b.textContent=d+'分';b.onclick=()=>startDay(d);$('dayBtns').appendChild(b)});
 $('nightEnding').onclick=goEnding;
 $('eveToNight').onclick=startNight;
@@ -558,7 +560,7 @@ function renderSlots(){
     d.append(test);l.appendChild(d);
   });
 }
-$('btnBgm').onclick=()=>{preview=null;renderSlots();show('sSettings');try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}};
+$('btnBgm').onclick=()=>{stopAudio();setOpeningBtn(false);preview=null;renderSlots();show('sSettings');try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}};
 $('setBack').onclick=()=>{stopAudio();preview=null;show('sSetup')};
 $('bgmReload').onclick=async()=>{
   if(!navigator.onLine){toast('Wi-Fiにつないでから実行してください');return}
