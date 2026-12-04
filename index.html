@@ -50,6 +50,7 @@ button:active{transform:scale(.97);filter:brightness(1.2)}
 .splash h1{font-size:14vh;font-weight:900;letter-spacing:.15em}
 .splash button{font-size:4.5vh;padding:3vh 8vw;font-weight:800}
 .splash button:disabled{opacity:.5}
+.splash .chk{font-size:3vh;color:#9aa3b8;text-align:center;padding:0 4vw}
 #btnToNight{font-size:20px;padding:12px 26px}
 .summary{font-size:15px;color:var(--sub);flex:1}
 .cols{flex:1;display:grid;grid-template-columns:1fr 1.5fr 1fr;gap:12px;margin:10px 0;min-height:0}
@@ -284,7 +285,7 @@ button:active{transform:scale(.97);filter:brightness(1.2)}
   <div class="actions"><button class="sub" id="oNo">キャンセル</button><button class="primary" id="oYes">追加</button></div>
 </div></div>
 
-<div class="splash" id="splash"><h1>人狼GM</h1><button class="primary" id="btnStart" disabled>読み込み中…</button></div>
+<div class="splash" id="splash"><h1>人狼GM</h1><button class="primary" id="btnStart" disabled>読み込み中…</button><div class="chk" id="loadInfo"></div></div>
 <div class="toast" id="toast"></div>
 <div class="rotate"><span>↻</span>横向きにしてください</div>
 
@@ -447,8 +448,18 @@ function applyVol(){
   if(graphOn&&gain){audio.volume=1;gain.gain.value=v}else{try{audio.volume=Math.min(1,v)}catch(e){}}
 }
 const urls={},stat={},found={}; // stat: ok / none / unk, found: 見つかったファイル名
+let loadedN=0;
+function onSlotLoaded(k){
+  loadedN++;
+  const b=$('btnStart'),info=$('loadInfo');
+  if(info)info.textContent=loadedN<SLOTS.length?'曲の読み込み '+loadedN+'/'+SLOTS.length:'';
+  if(b&&b.disabled&&(k==='opening'||loadedN>=SLOTS.length)){b.disabled=false;b.textContent='タップしてはじめる'}
+}
 async function loadBgm(){
-  await Promise.all(SLOTS.map(async([k])=>{
+  await Promise.all(SLOTS.map(async([k])=>{try{await loadSlot(k)}finally{onSlotLoaded(k)}}));
+  if(cur==='sSettings')renderSlots();
+}
+async function loadSlot(k){{
     stat[k]='none';
     for(const e of EXTS){
       const f=slotFile(k,e);
@@ -457,9 +468,7 @@ async function loadBgm(){
         if(r.ok){urls[k]=URL.createObjectURL(await r.blob());stat[k]='ok';found[k]=k+'.'+e;return}
       }catch(err){urls[k]=f;stat[k]='unk';return} // PCでindex.htmlを直接開いたとき
     }
-  }));
-  if(cur==='sSettings')renderSlots();
-}
+}}
 function play(slot,loop=true){
   audio.pause();curSlot=slot;
   const u=urls[slot];
@@ -583,7 +592,7 @@ audio.addEventListener('ended',()=>{if(cur==='sSettings'){preview=null;renderSlo
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 renderPalette();renderSetup();show('sSetup');
 // 曲の読み込みが終わったら「タップしてはじめる」を押せるようにする
-loadBgm().then(()=>{const b=$('btnStart');b.disabled=false;b.textContent='タップしてはじめる'});
+loadBgm();
 $('btnStart').onclick=()=>{$('splash').classList.add('hide');goFull();keepAwake();play('opening')};
 </script>
 </body>
