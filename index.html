@@ -30,11 +30,27 @@ button:active{transform:scale(.97);filter:brightness(1.2)}
 
 /* 右上ボタン */
 .topbar{position:fixed;top:calc(12px + env(safe-area-inset-top));right:calc(14px + env(safe-area-inset-right));display:flex;gap:10px;z-index:50}
-.topbar button{padding:10px 20px;font-size:18px;background:#2a2f40;border:1px solid #3a4158}
+.topbar button{height:clamp(40px,7.2vh,60px);padding:0 clamp(10px,1.6vw,20px);font-size:clamp(13px,2.5vh,20px);font-weight:700;background:#2a2f40;border:1px solid #3a4158}
 #btnHaison{background:#5a1d22;border-color:#7a2a30}
 
 .screen{position:absolute;inset:0;display:none;flex-direction:column;padding:calc(14px + env(safe-area-inset-top)) calc(20px + env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom)) calc(20px + env(safe-area-inset-left))}
 .screen.active{display:flex}
+/* ゲーム画面：上=操作ボタン(8%) / 中=タイマー等(52%) / 下=役職一覧(40%) */
+.screen.game.active{display:grid;grid-template-rows:minmax(44px,8fr) 52fr 40fr;gap:1.2vh}
+.screen.game2.active{display:grid;grid-template-rows:minmax(44px,8fr) 92fr;gap:1.2vh}
+.hdr{display:flex;align-items:center;gap:8px;padding-right:clamp(140px,17vw,220px);min-width:0;min-height:0}
+.hdr button{height:100%;max-height:60px;padding:0 clamp(8px,1.4vw,18px);font-size:clamp(13px,2.5vh,20px);font-weight:700;background:#2a2f40;border:1px solid #3a4158;white-space:nowrap}
+.hdr .ttl{font-size:clamp(15px,3.2vh,26px);font-weight:800;margin:0 6px;white-space:nowrap}
+.hdr .dayBtns{display:flex;gap:6px;height:100%;max-height:60px}
+.hdr .dayBtns button{max-height:none;background:#22305a;border-color:#3b4f8f;font-size:clamp(14px,2.8vh,22px)}
+.mid{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2vh;min-height:0;overflow:hidden}
+/* 役職一覧：タイルの大きさと文字は画面に合わせて自動調整 */
+.roles{display:grid;gap:1vh;min-height:0;overflow:hidden}
+.rt{display:flex;align-items:center;justify-content:center;border-radius:1.4vh;font-weight:900;white-space:nowrap;overflow:hidden;line-height:1;letter-spacing:.02em}
+.rt.wolf{background:var(--wolf);color:#fff}.rt.vil{background:var(--vil);color:#111}.rt.third{background:var(--third);color:#fff}
+.rt small{font-size:.62em;margin-left:.05em}
+.screen.game .phase{font-size:14vh;line-height:1}
+.screen.game .msg{font-size:7vh}
 .center{align-items:center;justify-content:center;gap:4vh}
 
 /* セットアップ */
@@ -86,15 +102,13 @@ button:active{transform:scale(.97);filter:brightness(1.2)}
 
 /* 夜 */
 .elapsed{font-size:4vh;color:#9fb0e0;font-variant-numeric:tabular-nums}
-.dayBtns{display:grid;grid-template-columns:repeat(6,1fr);gap:16px;width:90%}
-.dayBtns button{font-size:6vh;padding:3vh 0;background:#22305a;font-weight:800;border:2px solid #3b4f8f}
 .endBtn{background:#4a2a5e;border:2px solid #6d3f8a}
 
 /* 昼 */
-.countdown{font-size:42vh;line-height:1;font-weight:800;font-variant-numeric:tabular-nums;font-family:"Roboto Mono","Consolas",monospace;color:#fff3d6;transition:color .3s}
+.countdown{font-size:min(50vh,34vw);line-height:1;font-weight:800;font-variant-numeric:tabular-nums;font-family:"Roboto Mono","Consolas",monospace;color:#fff3d6;transition:color .3s}
 .countdown.red{color:#ff3b3b;animation:pulse 1s infinite}
 @keyframes pulse{50%{opacity:.6}}
-.pausedLbl{font-size:4vh;color:var(--accent);height:5vh}
+.pausedLbl{position:absolute;top:0;left:0;right:0;text-align:center;font-size:4vh;color:var(--accent)}
 .dayHead{font-size:5vh;font-weight:700;letter-spacing:.2em}
 
 /* エンディング */
@@ -124,7 +138,6 @@ button:active{transform:scale(.97);filter:brightness(1.2)}
 .rotate{display:none}
 /* ===== スマホ（横向きで高さが低い画面） ===== */
 @media (max-height:520px){
-  .topbar button{padding:6px 12px;font-size:14px}
   .screen{padding-top:calc(8px + env(safe-area-inset-top));padding-bottom:calc(8px + env(safe-area-inset-bottom))}
   .setupHead{gap:8px;padding-right:150px;min-height:40px}
   .appTitle,.summary{display:none}
@@ -143,7 +156,7 @@ button:active{transform:scale(.97);filter:brightness(1.2)}
   .prow .lbl{width:40px;font-size:12px}.pbtn{font-size:13px;padding:7px 9px}
   .rchip{font-size:13px;padding:4px 8px;border-radius:7px}.roleRow{gap:5px}
   .big{font-size:5.5vh;padding:2.2vh 4vw}
-  .dayBtns{gap:8px}.dayBtns button{border-radius:10px}
+  .hdr .dayBtns{gap:4px}
   .box{min-width:340px;padding:18px 22px}.box p{font-size:18px;margin-bottom:14px}
   .box .actions button{font-size:16px;padding:10px 22px}.box input{font-size:18px}
   .campSel button{font-size:14px;padding:8px 10px}
@@ -198,55 +211,60 @@ button:active{transform:scale(.97);filter:brightness(1.2)}
 </section>
 
 
-<!-- 夜 -->
-<section id="sNight" class="screen center">
-  <div class="phase">夜</div>
-  <div class="elapsed">経過 <span id="nightEl">0:00</span></div>
-  <div class="nightVol">夜の音量 <input type="range" id="volNightLive" min="0" max="200" step="5"><b id="volNightLiveV"></b></div>
-  <div class="dayBtns" id="dayBtns"></div>
-  <div class="actions"><button class="big endBtn" id="nightEnding">エンディング</button></div>
-  <div class="roleRow" id="nightRoles"></div>
+<!-- 夜：上=操作 / 中=夜と経過時間 / 下=役職一覧 -->
+<section id="sNight" class="screen game">
+  <div class="hdr">
+    <button id="nightBack">← 戻る</button><span class="ttl">夜</span>
+    <span class="dayBtns" id="dayBtns"></span>
+    <button class="endBtn" id="nightEnding">エンディング</button>
+  </div>
+  <div class="mid">
+    <div class="phase">夜</div>
+    <div class="elapsed">経過 <span id="nightEl">0:00</span></div>
+    <div class="nightVol">夜の音量 <input type="range" id="volNightLive" min="0" max="200" step="5"><b id="volNightLiveV"></b></div>
+  </div>
+  <div class="roles" id="nightRoles"></div>
 </section>
 
-<!-- 昼 -->
-<section id="sDay" class="screen center" style="gap:1.5vh">
-  <div class="dayHead">昼 <span id="dayLen"></span></div>
-  <div class="countdown" id="cd">8:00</div>
-  <div class="pausedLbl" id="pausedLbl"></div>
-  <div class="actions">
-    <button class="sub big" id="btnPause">一時停止</button>
-    <button class="sub big" id="btnSkip">スキップ（夕方へ）</button>
+<!-- 昼：上=操作 / 中=タイマー / 下=役職一覧 -->
+<section id="sDay" class="screen game">
+  <div class="hdr">
+    <button id="dayBack">← 戻る</button><span class="ttl">昼 <span id="dayLen"></span></span>
+    <button id="btnPause">一時停止</button>
+    <button id="btnSkip">夕方へ</button>
+    <button class="endBtn" id="dayEnding">エンディング</button>
   </div>
-  <div class="roleRow" id="dayRoles"></div>
+  <div class="mid"><div class="pausedLbl" id="pausedLbl"></div><div class="countdown" id="cd">8:00</div></div>
+  <div class="roles" id="dayRoles"></div>
 </section>
 
 <!-- 夕方 -->
-<section id="sEvening" class="screen center">
-  <div class="phase" style="color:#ffb070">夕方</div>
-  <div class="msg">追放者を決めてください</div>
-  <div class="actions">
-    <button class="primary big" id="eveToNight">夜へ</button>
-    <button class="big endBtn" id="eveEnding">エンディング</button>
+<section id="sEvening" class="screen game">
+  <div class="hdr">
+    <button id="eveBack">← 戻る</button><span class="ttl">夕方</span>
+    <button class="primary" id="eveToNight">夜へ</button>
+    <button class="endBtn" id="eveEnding">エンディング</button>
   </div>
-  <div class="roleRow" id="eveRoles"></div>
+  <div class="mid"><div class="phase" style="color:#ffb070">夕方</div><div class="msg">追放者を決めてください</div></div>
+  <div class="roles" id="eveRoles"></div>
 </section>
 
 <!-- 勝利陣営選択 -->
-<section id="sEndSel" class="screen center">
-  <div class="msg" style="font-size:7vh">勝利陣営を選んでください</div>
-  <div class="actions winBtns" id="winBtns"></div>
+<section id="sEndSel" class="screen game2">
+  <div class="hdr"><button id="endSelBack">← 戻る</button><span class="ttl">エンディング</span></div>
+  <div class="mid"><div class="msg">勝利陣営を選んでください</div><div class="actions winBtns" id="winBtns"></div></div>
 </section>
 
 <!-- エンディング -->
-<section id="sEnding" class="screen center">
-  <div class="winText" id="winText"></div>
-  <div class="actions"><button class="sub big" id="endToStart">スタートへ</button></div>
+<section id="sEnding" class="screen game2">
+  <div class="hdr"><button id="endBack">← 戻る</button><span class="ttl">エンディング</span><button id="endToStart">スタートへ</button></div>
+  <div class="mid"><div class="winText" id="winText"></div></div>
 </section>
 
 <!-- 廃村 -->
-<section id="sHaison" class="screen center">
-  <div class="winText" style="color:#888">廃村</div>
-  <div class="actions"><button class="sub big" id="haisonToStart">スタートへ</button></div>
+<section id="sHaison" class="screen game2">
+  <div class="hdr"><span class="ttl">廃村</span><button id="haisonToStart">スタートへ</button></div>
+  <div class="mid"><div class="winText" style="color:#888">廃村</div></div>
 </section>
 
 <!-- 終了 -->
@@ -400,10 +418,31 @@ function renderRoles(el){
   el.innerHTML='';const m=new Map();
   comp.forEach(r=>{const k=r.c+'|'+r.a;m.set(k,{r,c:(m.get(k)?.c||0)+1})});
   [...m.values()].sort((a,b)=>'wvt'.indexOf(a.r.c)-'wvt'.indexOf(b.r.c)||sortKey(a.r)-sortKey(b.r)).forEach(({r,c})=>{
-    const s=document.createElement('span');s.className='rchip '+CLS[r.c];
-    s.innerHTML=r.a+(c>1?`<small>×${c}</small>`:'');el.appendChild(s);
+    const d=document.createElement('div');d.className='rt '+CLS[r.c];
+    d.textContent=r.a;
+    if(c>1){const sm=document.createElement('small');sm.textContent='×'+c;d.appendChild(sm)}
+    d.dataset.len=String([...r.a].length+(c>1?1.3:0)); // 文字幅の目安（×2は小さい文字）
+    el.appendChild(d);
   });
+  requestAnimationFrame(()=>fitRoles(el));
 }
+// 役職タイルを、枠いっぱいに一番大きく見える段数・列数で並べる
+function fitRoles(el){
+  const items=[...el.children],n=items.length;if(!n||!el.clientWidth)return;
+  const W=el.clientWidth,H=el.clientHeight,g=parseFloat(getComputedStyle(el).rowGap)||8;
+  const maxLen=Math.max(...items.map(i=>+i.dataset.len||2));
+  let best={f:0,r:1,c:n};
+  for(let r=1;r<=n;r++){
+    const c=Math.ceil(n/r),tw=(W-g*(c-1))/c,th=(H-g*(r-1))/r;
+    const f=Math.min(th*0.74,tw*0.9/maxLen);
+    if(f>best.f)best={f,r,c};
+  }
+  el.style.gridTemplateColumns='repeat('+best.c+',minmax(0,1fr))';
+  el.style.gridTemplateRows='repeat('+best.r+',minmax(0,1fr))';
+  items.forEach(i=>i.style.fontSize=Math.floor(best.f)+'px');
+}
+const ROLE_EL={sNight:'nightRoles',sDay:'dayRoles',sEvening:'eveRoles'};
+window.addEventListener('resize',()=>{const id=ROLE_EL[cur];if(id)fitRoles($(id))});
 
 // その他（フリー入力）
 let oCamp='v';
@@ -417,10 +456,11 @@ $('oYes').onclick=()=>{
 
 // ===== 音声（bgmフォルダの決まったファイル名で紐づけ） =====
 const audio=new Audio();audio.preload='auto';audio.playsInline=true;
-let actx=null,gain=null,curSlot=null,graphOn=false,lastErr='';
+let actx=null,gain=null,curSlot=null,graphOn=false,lastErr='',retryPlay=false;
 // iPhone対策：音声の経路（音量調整用）は「タップを離した瞬間」に起動し、
 // 起動が確認できたときだけ経路をつなぐ。起動できない間は普通に再生する（音量は本体ボタン）
 function unlockAudio(){
+  if(retryPlay&&audio.src&&audio.paused){retryPlay=false;audio.play().catch(()=>{retryPlay=true})}
   try{if(navigator.audioSession&&navigator.audioSession.type!=='playback')navigator.audioSession.type='playback'}catch(e){}
   try{
     const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
@@ -471,7 +511,10 @@ async function loadSlot(k){{
       try{
         const r=await fetch(f);
         if(r.ok){urls[k]=URL.createObjectURL(await r.blob());stat[k]='ok';found[k]=k+'.'+e;return}
-      }catch(err){urls[k]=f;stat[k]='unk';return} // PCでindex.htmlを直接開いたとき
+      }catch(err){
+        if(location.protocol==='file:'){urls[k]=f;stat[k]='unk';return} // PCでindex.htmlを直接開いたとき
+        // オフラインなどで取れなかった → 次の形式（m4a）を探す
+      }
     }
 }}
 function play(slot,loop=true){
@@ -480,10 +523,10 @@ function play(slot,loop=true){
   if(!u){audio.removeAttribute('src');toast('BGM未設定：'+slotLabel(slot));return}
   audio.src=u;audio.loop=loop;applyVol();
   if(actx&&actx.state!=='running')actx.resume().catch(()=>{});
-  audio.play().then(()=>{lastErr=''}).catch(e=>{
-    lastErr='play:'+e.name;
-    if(slot==='opening'&&cur==='sSetup'){$('splash').classList.remove('hide')} // もう一度タップしてもらう
-    else toast('再生できませんでした（画面をタップしてください）');
+  audio.play().then(()=>{lastErr='';retryPlay=false}).catch(e=>{
+    if(e&&e.name==='AbortError')return; // 曲の切り替え中・出力先の切り替え中は無視
+    lastErr='play:'+e.name;retryPlay=true;
+    toast('音が出せませんでした。画面をタップすると再生します');
   });
 }
 function stopAudio(){audio.pause();audio.removeAttribute('src');try{audio.load()}catch(e){}}
@@ -503,7 +546,10 @@ const day={len:0,end:0,remain:0,paused:false,last:false,iv:null};
 const fmt=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
 function stopTimers(){clearInterval(nightIv);clearInterval(day.iv);nightIv=day.iv=null}
 
-function startNight(){
+let nightFrom='sSetup'; // 夜の「戻る」先：初日はオープニング、2日目以降は夕方
+let endFrom='sNight';    // エンディングの「戻る」先
+function startNight(from){
+  if(from)nightFrom=from;
   stopTimers();show('sNight');renderRoles($('nightRoles'));play('night');
   nightStart=performance.now();$('nightEl').textContent='0:00';
   nightIv=setInterval(()=>{$('nightEl').textContent=fmt(Math.floor((performance.now()-nightStart)/1000))},500);
@@ -525,17 +571,18 @@ $('btnPause').onclick=()=>{
   if(!day.paused){day.paused=true;day.remain=day.end-performance.now();audio.pause();$('btnPause').textContent='再開';$('pausedLbl').textContent='一時停止中'}
   else{day.paused=false;day.end=performance.now()+day.remain;if(audio.src&&!audio.ended)audio.play().catch(()=>{});$('btnPause').textContent='一時停止';$('pausedLbl').textContent=''}
 };
-$('btnSkip').onclick=async()=>{if(await confirmBox('議論を終えて夕方へ進みますか？','夕方へ'))toEvening()};
+$('btnSkip').onclick=toEvening;
 
 // ===== エンディング =====
 function goEnding(){
+  endFrom=cur==='sDay'?'sEvening':cur; // 昼から来た場合は夕方に戻す
   stopTimers();play('ending');show('sEndSel');
   const box=$('winBtns');box.innerHTML='';
   const opts=[{t:'村人陣営',c:'v'},{t:'人狼陣営',c:'w'}];
   const thirds=[...new Set(comp.filter(r=>r.c==='t').map(r=>r.n))];
   if(thirds.length)thirds.forEach(n=>opts.push({t:n,c:'t'}));else opts.push({t:'第三陣営',c:'t'});
   opts.forEach(o=>{const b=document.createElement('button');b.className=CLS[o.c];b.textContent=o.t;
-    b.onclick=async()=>{if(!await confirmBox(o.t+' の勝利で終わりますか？','決定'))return;const w=$('winText');w.className='winText '+CLS[o.c];w.textContent=o.t+' 勝利';show('sEnding')};box.appendChild(b)});
+    b.onclick=()=>{const w=$('winText');w.className='winText '+CLS[o.c];w.textContent=o.t+' 勝利';show('sEnding')};box.appendChild(b)});
 }
 // スタート（＝オープニング）画面に戻るとオープニングBGMを流す
 function toStart(){stopTimers();show('sSetup');renderSetup();play('opening')}
@@ -544,17 +591,23 @@ function toStart(){stopTimers();show('sSetup');renderSetup();play('opening')}
 $('btnAddRole').onclick=()=>document.body.classList.add('palOpen');
 $('minus').onclick=()=>setNum(num-1);
 $('plus').onclick=()=>setNum(num+1);
-$('btnToNight').onclick=async()=>{if(!await confirmBox('夜（初日）へ進みますか？','夜へ'))return;goFull();keepAwake();startNight()};
-DAYS.forEach(d=>{const b=document.createElement('button');b.textContent=d+'分';b.onclick=async()=>{if(await confirmBox('昼（'+d+'分）を始めますか？','開始'))startDay(d)};$('dayBtns').appendChild(b)});
-const askEnding=async()=>{if(await confirmBox('エンディングに進みますか？','エンディング'))goEnding()};
-const askStart=async()=>{if(await confirmBox('スタート画面に戻りますか？','戻る'))toStart()};
-$('nightEnding').onclick=askEnding;
-$('eveToNight').onclick=async()=>{if(await confirmBox('夜へ進みますか？','夜へ'))startNight()};
-$('eveEnding').onclick=askEnding;
-$('endToStart').onclick=askStart;
-$('haisonToStart').onclick=askStart;
+$('btnToNight').onclick=()=>{goFull();keepAwake();startNight('sSetup')};
+DAYS.forEach(d=>{const b=document.createElement('button');b.textContent=d+'分';b.onclick=()=>startDay(d);$('dayBtns').appendChild(b)});
+// 進むボタン（確認なし）
+$('nightEnding').onclick=goEnding;
+$('dayEnding').onclick=goEnding;
+$('eveToNight').onclick=()=>startNight('sEvening');
+$('eveEnding').onclick=goEnding;
+$('endToStart').onclick=toStart;
+$('haisonToStart').onclick=toStart;
+// 戻るボタン（戻った先のBGMは頭から。昼は最初からやり直し）
+$('nightBack').onclick=()=>{if(nightFrom==='sEvening')toEvening();else toStart()};
+$('dayBack').onclick=()=>startNight();
+$('eveBack').onclick=()=>startDay(day.len||8);
+$('endSelBack').onclick=()=>{if(endFrom==='sEvening')toEvening();else startNight()};
+$('endBack').onclick=()=>show('sEndSel');
 $('closedToStart').onclick=toStart;
-$('btnHaison').onclick=async()=>{if(await confirmBox('廃村にしますか？','廃村する')){stopTimers();show('sHaison');play('haison')}};
+$('btnHaison').onclick=async()=>{if(await confirmBox('廃村にしますか？','廃村する')){stopTimers();show('sHaison');play('haison',false)}};
 $('btnQuit').onclick=async()=>{
   if(!await confirmBox('終了しますか？','終了する'))return;
   stopTimers();stopAudio();try{wl&&wl.release()}catch(e){}
